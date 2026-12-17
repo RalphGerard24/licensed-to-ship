@@ -693,6 +693,7 @@ def build_home(meta):
     </div>
     <h1 id="hero-title" class="hero-title">{split_words("A deadline is")} <span class="dim">{split_words("not a license.")}</span></h1>
     <p class="hero-sub">Licensed to Ship · an SPIC campaign on IP and ethics in software</p>
+    <p class="hero-for">For IT students and software developers</p>
     <p class="hero-lede">In our case study, a Philippine software company met its deadline by using unlicensed software, copying proprietary source code, and ignoring open-source licenses. Every shortcut saved time. Every one of them put the company, its client, and its users at risk.</p>
     <div class="cta-row">
       <a class="btn-white" href="#pledge">Take the pledge</a>
@@ -723,7 +724,8 @@ def build_home(meta):
 
   <section class="block" id="myths" aria-labelledby="myths-h">
     <div class="block-head"><h2 id="myths-h" class="block-title">What we tell ourselves.</h2>
-      <p class="block-lede">Seven things developers say under deadline pressure, and what our research found.</p></div>
+      <p class="block-lede">Seven things developers say under deadline pressure, and what our research found.</p>
+      <p class="block-basis">Based on Chapters 2 to 5 of our research. Each answer names its source chapter.</p></div>
     <ol class="myths">{myth_html}</ol>
   </section>
 
