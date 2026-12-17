@@ -407,8 +407,10 @@
       x.strokeStyle = "rgba(190,210,255,.22)"; x.lineWidth = 2; x.strokeRect(92, 92, W - 184, H - 184);
       x.textAlign = "center"; x.fillStyle = "#fff";
       x.beginPath(); x.arc(W / 2, 250, 62, 0, Math.PI * 2); x.fill();
-      x.fillStyle = "#0a1440"; x.font = '600 74px "JetBrains Mono", monospace'; x.textBaseline = "middle"; x.fillText("§", W / 2, 254);
-      x.textBaseline = "alphabetic"; x.fillStyle = "#cfe0ff"; x.font = '500 30px "JetBrains Mono", monospace';
+      x.save(); x.translate(W / 2 - 46, 250 - 46); x.scale(92 / 64, 92 / 64);
+      x.strokeStyle = "#0a1440"; x.lineCap = "round"; x.lineJoin = "round";
+      x.lineWidth = 4.5; x.stroke(new Path2D("M21 21 11 32l10 11M43 21l10 11-10 11"));
+      x.lineWidth = 5; x.stroke(new Path2D("m26 33 5 5 9-12")); x.restore(); x.fillStyle = "#cfe0ff"; x.font = '500 30px "JetBrains Mono", monospace';
       x.fillText("CERTIFICATE OF PLEDGE", W / 2, 400);
       x.fillStyle = "#fff"; x.font = '500 124px "Manrope", sans-serif'; x.fillText("A deadline is not a license.", W / 2, 540);
       x.fillStyle = "#dbe6ff"; x.font = '400 38px "Onest", sans-serif'; x.fillText("This certifies that", W / 2, 640);

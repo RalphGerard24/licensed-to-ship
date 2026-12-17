@@ -416,7 +416,7 @@ def nav(current=None):
         cur = ' aria-current="page"' if key == current else ""
         return f'<a class="nav-pill" href="{href}"{cur}>{label}</a>'
     return ('<header class="site-nav"><a class="brand" href="index.html" aria-label="Home">'
-            '<span class="brand-mark" aria-hidden="true">§</span><span>Licensed to Ship</span></a>'
+            '<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-width="4.5" d="M21 21 11 32l10 11M43 21l10 11-10 11"/><path stroke-width="5" d="m26 33 5 5 9-12"/></svg></span><span>Licensed to Ship</span></a>'
             '<nav aria-label="Site">' + link("index.html#check", "Check", "check")
             + link("index.html#pledge", "Pledge", "pledge")
             + link("index.html#research", "Research", "research")
@@ -797,7 +797,7 @@ def build_home(meta):
         <p class="sign-hint">Tick all six commitments to sign. Your name stays on this device.</p>
       </form>
       <div class="pledge-card" hidden>
-        <p class="pc-mark" aria-hidden="true">§</p>
+        <p class="pc-mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-width="4.5" d="M21 21 11 32l10 11M43 21l10 11-10 11"/><path stroke-width="5" d="m26 33 5 5 9-12"/></svg></p>
         <p class="pc-title">A deadline is not a license.</p>
         <p class="pc-name"></p>
         <p class="pc-date"></p>
