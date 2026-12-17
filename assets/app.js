@@ -330,6 +330,103 @@
     });
   }
 
+  // license scanner: looks up each npm package's license, then classifies it
+  const scanner = $(".scanner");
+  if (scanner) {
+    const input = $(".scan-input", scanner), run = $(".scan-run", scanner), out = $(".scan-out", scanner);
+    const verdictEl = $(".scan-verdict", scanner), list = $(".scan-list", scanner), clear = $(".scan-clear", scanner);
+    const RANK = { permissive: 0, review: 1, unknown: 2 };
+    const tokenRank = (tok) => {
+      const u = tok.trim().toUpperCase();
+      if (!u || /^(UNLICENSED|NONE|PROPRIETARY|COMMERCIAL)/.test(u) || u.startsWith("SEE LICENSE")) return "unknown";
+      if (/^(AGPL|GPL|SSPL|LGPL|MPL|EPL|CDDL|CPL|EUPL|OSL)/.test(u)) return "review";
+      if (/^(MIT|ISC|0BSD|BSD|APACHE|UNLICENSE$|CC0|ZLIB|BLUEOAK|PYTHON)/.test(u)) return "permissive";
+      return "unknown";
+    };
+    const classify = (lic) => {
+      if (!lic) return "unknown";
+      const expr = lic.replace(/[()]/g, "");
+      const parts = expr.split(/\s+(?:OR|AND|WITH)\s+|\//i).map(tokenRank);
+      const ranks = parts.map((r) => RANK[r]);
+      const pick = / OR /i.test(expr) ? Math.min(...ranks) : Math.max(...ranks);
+      return Object.keys(RANK).find((k) => RANK[k] === pick);
+    };
+    const licenseOf = (d) => {
+      if (typeof d.license === "string") return d.license;
+      if (d.license && d.license.type) return d.license.type;
+      if (Array.isArray(d.licenses) && d.licenses.length) return d.licenses.map((l) => l.type || l).join(" OR ");
+      return "";
+    };
+    const parse = (text) => {
+      const raw = text.trim(); const names = new Map();
+      if (!raw) return [];
+      if (raw.startsWith("{")) {
+        const pkg = JSON.parse(raw);
+        ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"].forEach((k) =>
+          Object.entries(pkg[k] || {}).forEach(([n, v]) => names.set(n, String(v))));
+      } else {
+        raw.split(/[\n,]+/).map((l) => l.trim().replace(/^[-*]\s*/, "")).filter(Boolean).forEach((l) => {
+          const m = l.match(/^(@?[^@\s]+(?:\/[^@\s]+)?)(?:@(\S+))?$/);
+          if (m) names.set(m[1], m[2] || "latest");
+        });
+      }
+      return [...names].map(([name, range]) => ({ name, range }));
+    };
+    const lookup = async (pkg) => {
+      try {
+        const r = await fetch(`https://registry.npmjs.org/${pkg.name.replace("/", "%2F")}/latest`);
+        if (!r.ok) return { ...pkg, status: "error", note: r.status === 404 ? "Package not found" : "Lookup failed" };
+        const d = await r.json(); const lic = licenseOf(d);
+        return { ...pkg, version: d.version, license: lic, status: classify(lic) };
+      } catch (_) { return { ...pkg, status: "error", note: "Could not reach the registry" }; }
+    };
+    const LABEL = { permissive: "Permissive", review: "Review", unknown: "Unknown", error: "Not checked" };
+    const HINT = {
+      permissive: "Allowed, with conditions. Keep the copyright and license notice.",
+      review: "Copyleft or sharing terms may apply to your own code. Review before release.",
+      unknown: "No clear permission found. Hold the release until this is resolved.",
+    };
+    const render = (rows) => {
+      list.textContent = "";
+      rows.forEach((r, i) => {
+        const li = document.createElement("li"); li.className = "scan-row " + r.status; li.style.setProperty("--i", Math.min(i, 12));
+        const name = document.createElement("span"); name.className = "scan-name"; name.textContent = r.name + (r.version ? " " + r.version : "");
+        const lic = document.createElement("span"); lic.className = "scan-lic"; lic.textContent = r.status === "error" ? r.note : r.license || "No license field";
+        const chip = document.createElement("span"); chip.className = "scan-chip"; chip.textContent = LABEL[r.status];
+        const hint = document.createElement("span"); hint.className = "scan-hint"; hint.textContent = r.status === "error" ? "Check this one by hand." : HINT[r.status];
+        li.append(name, lic, chip, hint); list.append(li);
+      });
+      const c = (s) => rows.filter((r) => r.status === s).length;
+      const bad = c("unknown") + c("error"), rev = c("review");
+      verdictEl.className = "scan-verdict " + (bad ? "bad" : rev ? "mid" : "ok");
+      verdictEl.textContent = bad
+        ? `Hold the release: ${bad} of ${rows.length} package${rows.length > 1 ? "s" : ""} ${bad > 1 ? "have" : "has"} no clear license or could not be checked.`
+        : rev
+          ? `Review needed: ${rev} of ${rows.length} package${rows.length > 1 ? "s" : ""} carry${rev > 1 ? "" : "s"} copyleft or sharing terms.`
+          : `No conflicts found in these ${rows.length} direct package${rows.length > 1 ? "s" : ""}. Keep their notices, and check transitive dependencies too.`;
+      out.hidden = false; clear.hidden = false;
+    };
+    run.addEventListener("click", async () => {
+      let pkgs;
+      try { pkgs = parse(input.value); } catch (_) { verdictEl.className = "scan-verdict bad"; verdictEl.textContent = "That does not look like valid JSON. Paste your package.json, or one package name per line."; list.textContent = ""; out.hidden = false; return; }
+      if (!pkgs.length) { input.focus(); return; }
+      pkgs = pkgs.slice(0, 60);
+      run.disabled = true; run.textContent = "Scanning…";
+      verdictEl.className = "scan-verdict"; verdictEl.textContent = `Checking ${pkgs.length} package${pkgs.length > 1 ? "s" : ""}…`; list.textContent = ""; out.hidden = false;
+      const results = []; let next = 0;
+      await Promise.all(Array.from({ length: Math.min(6, pkgs.length) }, async () => {
+        while (next < pkgs.length) { const i = next++; results[i] = await lookup(pkgs[i]); }
+      }));
+      render(results);
+      run.disabled = false; run.textContent = "Scan again";
+    });
+    $(".scan-example", scanner).addEventListener("click", () => {
+      input.value = JSON.stringify({ dependencies: { react: "^18.2.0", express: "^4.18.0", lodash: "^4.17.21", axios: "^1.6.0" } }, null, 2);
+      input.focus();
+    });
+    clear.addEventListener("click", () => { input.value = ""; out.hidden = true; clear.hidden = true; run.textContent = "Scan licenses"; input.focus(); });
+  }
+
   // self-check: eight checks, remembered on this device
   const checks = $$("[data-check]");
   const verdict = $(".verdict");

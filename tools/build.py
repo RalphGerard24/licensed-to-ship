@@ -773,7 +773,19 @@ def build_home(meta):
 
   <section class="block" id="check" aria-labelledby="check-h">
     <div class="block-head"><h2 id="check-h" class="block-title">Before you ship, check.</h2>
-      <p class="block-lede">Eight checks from our recommendations. Run them on your capstone, thesis, or next client build.</p></div>
+      <p class="block-lede">Scan your project's dependencies for license problems, then run the eight checks from our recommendations on your capstone, thesis, or next client build.</p></div>
+    <div class="scanner glass" data-reveal>
+      <div class="scan-head"><p class="note-sec">License scanner · npm projects</p>
+        <p class="scan-title">Paste your <code>package.json</code>, or a list of package names.</p></div>
+      <label class="sr-only" for="scan-input">package.json or package names, one per line</label>
+      <textarea id="scan-input" class="scan-input" rows="7" spellcheck="false" placeholder='{{ "dependencies": {{ "react": "^18.0.0", "express": "^4.0.0" }} }}&#10;&#10;or one package per line:&#10;react&#10;express'></textarea>
+      <div class="scan-actions"><button class="btn-white scan-run" type="button">Scan licenses</button><button class="nav-pill scan-example" type="button">Try an example</button><button class="nav-pill scan-clear" type="button" hidden>Clear</button></div>
+      <p class="scan-note">Each package name is looked up on the public npm registry. Nothing else leaves your browser. This is a first-pass check of direct dependencies, not legal advice.</p>
+      <div class="scan-out" aria-live="polite" hidden>
+        <p class="scan-verdict"></p>
+        <ul class="scan-list"></ul>
+      </div>
+    </div>
     <div class="audit">
       <ul class="checks">{check_html}</ul>
       <aside class="verdict glass" aria-live="polite">
