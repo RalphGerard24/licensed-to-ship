@@ -385,6 +385,83 @@
       try { await navigator.clipboard.writeText(text); e.target.textContent = "Copied"; } catch (_) { e.target.textContent = "Copy failed"; }
       setTimeout(() => { e.target.textContent = "Copy pledge text"; }, 1600);
     });
+    // certificate: drawn on a canvas, then wrapped in a one-page A4 PDF (no libraries)
+    const wrapText = (ctx, text, x, y, maxW, lh) => {
+      const words = text.split(" "); let line = "";
+      words.forEach((w) => {
+        const test = line ? line + " " + w : w;
+        if (ctx.measureText(test).width > maxW && line) { ctx.fillText(line, x, y); line = w; y += lh; } else line = test;
+      });
+      ctx.fillText(line, x, y); return y + lh;
+    };
+    const drawCertificate = async (rec) => {
+      await Promise.all(['500 64px "Manrope"', '400 28px "Onest"', '500 24px "JetBrains Mono"'].map((f) => document.fonts.load(f).catch(() => {})));
+      const W = 2339, H = 1654; // A4 landscape at 200 dpi
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const x = c.getContext("2d");
+      x.fillStyle = "#050a1f"; x.fillRect(0, 0, W, H);
+      const g = x.createRadialGradient(W / 2, H * 1.25, 100, W / 2, H * 1.25, H * 1.15);
+      g.addColorStop(0, "#2f5cf0"); g.addColorStop(0.35, "#1d3cc0"); g.addColorStop(0.7, "#10206b"); g.addColorStop(1, "#050a1f");
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      x.strokeStyle = "rgba(190,210,255,.55)"; x.lineWidth = 3; x.strokeRect(70, 70, W - 140, H - 140);
+      x.strokeStyle = "rgba(190,210,255,.22)"; x.lineWidth = 2; x.strokeRect(92, 92, W - 184, H - 184);
+      x.textAlign = "center"; x.fillStyle = "#fff";
+      x.beginPath(); x.arc(W / 2, 250, 62, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#0a1440"; x.font = '600 74px "JetBrains Mono", monospace'; x.textBaseline = "middle"; x.fillText("§", W / 2, 254);
+      x.textBaseline = "alphabetic"; x.fillStyle = "#cfe0ff"; x.font = '500 30px "JetBrains Mono", monospace';
+      x.fillText("CERTIFICATE OF PLEDGE", W / 2, 400);
+      x.fillStyle = "#fff"; x.font = '500 124px "Manrope", sans-serif'; x.fillText("A deadline is not a license.", W / 2, 540);
+      x.fillStyle = "#dbe6ff"; x.font = '400 38px "Onest", sans-serif'; x.fillText("This certifies that", W / 2, 640);
+      const name = rec.name || "A committed IT professional";
+      x.fillStyle = "#fff"; x.font = '500 96px "Manrope", sans-serif'; x.fillText(name, W / 2, 770);
+      x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 2; const nw = Math.min(x.measureText(name).width + 120, W - 400);
+      x.beginPath(); x.moveTo(W / 2 - nw / 2, 805); x.lineTo(W / 2 + nw / 2, 805); x.stroke();
+      x.fillStyle = "#dbe6ff"; x.font = '400 38px "Onest", sans-serif'; x.fillText("has pledged to uphold intellectual property rights and professional ethics in software:", W / 2, 885);
+      const items = pledges.map((p) => p.closest("label").querySelector("b").textContent);
+      x.textAlign = "left"; x.font = '500 40px "Manrope", sans-serif';
+      items.forEach((t, i) => {
+        const col = i % 2, row = Math.floor(i / 2), px = col ? W / 2 + 70 : 310, py = 985 + row * 92;
+        x.fillStyle = "#fff"; x.beginPath(); x.arc(px, py - 13, 17, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = "#0a1440"; x.lineWidth = 5; x.lineCap = "round"; x.lineJoin = "round";
+        x.beginPath(); x.moveTo(px - 8, py - 13); x.lineTo(px - 2, py - 6); x.lineTo(px + 9, py - 21); x.stroke();
+        x.fillStyle = "#fff"; x.fillText(t, px + 44, py);
+      });
+      x.textAlign = "center"; x.fillStyle = "#cfe0ff"; x.font = '500 28px "JetBrains Mono", monospace';
+      x.fillText(rec.date, W / 2, 1345);
+      x.fillStyle = "#dbe6ff"; x.font = '400 30px "Onest", sans-serif';
+      x.fillText("Licensed to Ship  ·  SPIC Final Project  ·  Intellectual Property Violations and Professional Ethics in Software Development", W / 2, 1480);
+      return c;
+    };
+    const makePdf = (canvas) => {
+      const jpg = atob(canvas.toDataURL("image/jpeg", 0.92).split(",")[1]);
+      const img = Uint8Array.from(jpg, (ch) => ch.charCodeAt(0));
+      const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+      const push = (b) => { const u = typeof b === "string" ? enc.encode(b) : b; parts.push(u); len += u.length; };
+      const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n${body}\nendobj\n`); };
+      push("%PDF-1.4\n");
+      obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+      obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+      obj(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>");
+      offs[4] = len; push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`); push(img); push("\nendstream\nendobj\n");
+      const cs = "q 842 0 0 595 0 0 cm /Im0 Do Q";
+      obj(5, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+      const xref = len; push(`xref\n0 6\n0000000000 65535 f \n`);
+      for (let i = 1; i <= 5; i++) push(String(offs[i]).padStart(10, "0") + " 00000 n \n");
+      push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+      return new Blob(parts, { type: "application/pdf" });
+    };
+    $(".pc-pdf", pcard).addEventListener("click", async (e) => {
+      const b = e.currentTarget, label = b.textContent; b.disabled = true; b.textContent = "Preparing…";
+      try {
+        const rec = store.get("spic:pledge", {}) || {};
+        const blob = makePdf(await drawCertificate(rec));
+        const url = URL.createObjectURL(blob), a = document.createElement("a");
+        a.href = url; a.download = "Licensed-to-Ship-Pledge-Certificate.pdf"; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        b.textContent = "Downloaded";
+      } catch (_) { b.textContent = "Could not create PDF"; }
+      setTimeout(() => { b.textContent = label; b.disabled = false; }, 1800);
+    });
     const rec = store.get("spic:pledge", null);
     if (rec) { pledges.forEach((p) => { p.checked = true; }); nameIn.value = rec.name || ""; showCard(rec); }
     refresh();

@@ -699,3 +699,6 @@ td strong { font-weight: 500; }
 
 .hero-for { margin-top: 10px; display: inline-flex; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--line); color: var(--text); font: 500 13.5px var(--f-display); }
 .block-basis { font: 400 12.5px var(--f-mono); color: var(--text-2); }
+
+.pc-actions .btn-white.pc-pdf { height: 48px; padding: 0 22px; font-size: 14.5px; border: 0; cursor: pointer; width: 100%; }
+.pc-actions .btn-white.pc-pdf:disabled { opacity: .7; cursor: progress; }

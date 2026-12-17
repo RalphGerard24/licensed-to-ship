@@ -801,7 +801,7 @@ def build_home(meta):
         <p class="pc-title">A deadline is not a license.</p>
         <p class="pc-name"></p>
         <p class="pc-date"></p>
-        <div class="pc-actions"><button class="nav-pill pc-copy" type="button">Copy pledge text</button><button class="nav-pill pc-undo" type="button">Edit</button></div>
+        <div class="pc-actions"><button class="btn-white pc-pdf" type="button">Download certificate (PDF)</button><button class="nav-pill pc-copy" type="button">Copy pledge text</button><button class="nav-pill pc-undo" type="button">Edit</button></div>
       </div>
     </div>
   </section>
