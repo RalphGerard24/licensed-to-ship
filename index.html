@@ -203,6 +203,19 @@
     <div class="scanner glass" data-reveal>
       <div class="scan-head"><p class="note-sec">License scanner · npm projects</p>
         <p class="scan-title">Paste your <code>package.json</code>, or a list of package names.</p></div>
+      <div class="guide">
+        <button class="guide-btn" type="button" aria-expanded="false" aria-controls="scan-guide"><span>Where do I find my package.json?</span><span class="myth-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
+        <div class="guide-panel" id="scan-guide" role="region"><div>
+          <ol class="guide-steps">
+            <li><b>On your computer</b><p>Open the folder you run <code>npm install</code> in. The file <code>package.json</code> sits at the top level, next to <code>node_modules</code> and <code>package-lock.json</code>. In VS Code, press <kbd>Ctrl</kbd> + <kbd>P</kbd> and type <code>package.json</code>. Open it, select all, copy, and paste it below.</p></li>
+            <li><b>On GitHub</b><p>Open your repository and click <code>package.json</code> in the file list. Use the copy icon at the top right of the file view, then paste it below.</p></li>
+            <li><b>Only want the direct packages?</b><p>In your project folder, run this and paste the output below.</p>
+              <span class="cmd"><code>npm ls --depth=0</code><button class="cmd-copy" type="button" data-copy="npm ls --depth=0">Copy</button></span></li>
+            <li><b>No package.json?</b><p>Then it is not an npm project (for example Python or Java), and this scanner cannot read it. Check each library's license on its own project page, and use the eight checks below.</p></li>
+          </ol>
+          <p class="guide-tip">Tip: remove anything private before pasting. Only the package names are sent to the npm registry.</p>
+        </div></div>
+      </div>
       <label class="sr-only" for="scan-input">package.json or package names, one per line</label>
       <textarea id="scan-input" class="scan-input" rows="7" spellcheck="false" placeholder='{ "dependencies": { "react": "^18.0.0", "express": "^4.0.0" } }&#10;&#10;or one package per line:&#10;react&#10;express'></textarea>
       <div class="scan-actions"><button class="btn-white scan-run" type="button">Scan licenses</button><button class="nav-pill scan-example" type="button">Try an example</button><button class="nav-pill scan-clear" type="button" hidden>Clear</button></div>

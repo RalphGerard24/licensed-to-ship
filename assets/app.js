@@ -335,6 +335,7 @@
   if (scanner) {
     const input = $(".scan-input", scanner), run = $(".scan-run", scanner), out = $(".scan-out", scanner);
     const verdictEl = $(".scan-verdict", scanner), list = $(".scan-list", scanner), clear = $(".scan-clear", scanner);
+    const TREE_PREFIX = new RegExp("^[\\s\\u2502\\u251c\\u2514\\u2500|`+*-]+");
     const RANK = { permissive: 0, review: 1, unknown: 2 };
     const tokenRank = (tok) => {
       const u = tok.trim().toUpperCase();
@@ -365,7 +366,7 @@
         ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"].forEach((k) =>
           Object.entries(pkg[k] || {}).forEach(([n, v]) => names.set(n, String(v))));
       } else {
-        raw.split(/[\n,]+/).map((l) => l.trim().replace(/^[-*]\s*/, "")).filter(Boolean).forEach((l) => {
+        raw.split(/[\n,]+/).map((l) => l.trim().replace(TREE_PREFIX, "")).filter(Boolean).forEach((l) => {
           const m = l.match(/^(@?[^@\s]+(?:\/[^@\s]+)?)(?:@(\S+))?$/);
           if (m) names.set(m[1], m[2] || "latest");
         });
@@ -420,6 +421,12 @@
       render(results);
       run.disabled = false; run.textContent = "Scan again";
     });
+    const gbtn = $(".guide-btn", scanner);
+    gbtn.addEventListener("click", () => gbtn.setAttribute("aria-expanded", String(gbtn.getAttribute("aria-expanded") !== "true")));
+    $$(".cmd-copy", scanner).forEach((b) => b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; } catch (_) { b.textContent = "Press Ctrl+C"; }
+      setTimeout(() => { b.textContent = "Copy"; }, 1500);
+    }));
     $(".scan-example", scanner).addEventListener("click", () => {
       input.value = JSON.stringify({ dependencies: { react: "^18.2.0", express: "^4.18.0", lodash: "^4.17.21", axios: "^1.6.0" } }, null, 2);
       input.focus();
